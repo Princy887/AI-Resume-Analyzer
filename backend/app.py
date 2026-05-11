@@ -2,28 +2,33 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from PyPDF2 import PdfReader
 from dotenv import load_dotenv
-import openai
+import google.generativeai as genai
+
 import os
 import json
 
-# LOAD ENV VARIABLES
+# LOAD ENV
 load_dotenv()
 
 # FLASK APP
 app = Flask(__name__)
 CORS(app)
 
-# OPENAI API KEY
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+# GEMINI API KEY
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
-if not OPENAI_API_KEY:
+if not GEMINI_API_KEY:
     raise ValueError(
-        "OPENAI_API_KEY not found in .env file"
+        "GEMINI_API_KEY not found in .env file"
     )
 
-# OPENAI CLIENT
-client = OpenAI(
-    api_key=OPENAI_API_KEY
+# CONFIGURE GEMINI
+genai.configure(api_key=GEMINI_API_KEY)
+
+# GEMINI MODEL
+# Automatically uses the newest Gemini Flash model
+model = genai.GenerativeModel(
+    model_name="gemini-flash-latest"
 )
 
 # UPLOAD FOLDER
@@ -31,7 +36,6 @@ UPLOAD_FOLDER = "uploads"
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
-
 
 # HOME ROUTE
 @app.route("/")
@@ -41,7 +45,6 @@ def home():
         "success": True,
         "message": "AI Resume Analyzer Backend Running"
     })
-
 
 # UPLOAD ROUTE
 @app.route("/upload", methods=["POST"])
@@ -206,32 +209,10 @@ RESUME:
 {resume_text}
 """
 
-        # OPENAI REQUEST
-        response = client.chat.completions.create(
+        # GEMINI RESPONSE
+        response = model.generate_content(prompt)
 
-            model="gpt-4o-mini",
-
-            messages=[
-
-                {
-                    "role": "system",
-                    "content":
-                    "You are a professional AI Resume Analyzer."
-                },
-
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-
-            ],
-
-            temperature=0.3
-
-        )
-
-        # GET RESPONSE
-        raw_output = response.choices[0].message.content
+        raw_output = response.text
 
         # CLEAN OUTPUT
         cleaned_output = raw_output.replace(
@@ -277,7 +258,6 @@ RESUME:
             "message": str(e)
 
         }), 500
-
 
 # RUN SERVER
 if __name__ == "__main__":

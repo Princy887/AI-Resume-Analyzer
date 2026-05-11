@@ -24,15 +24,22 @@ function App() {
 
       setUploadMessage("No file selected");
       setUploadStatus("error");
-
       return;
     }
 
+    // CHECK PDF
     if (selectedFile.type !== "application/pdf") {
 
       setUploadMessage("Please upload PDF only");
       setUploadStatus("error");
+      return;
+    }
 
+    // CHECK SIZE
+    if (selectedFile.size > 5 * 1024 * 1024) {
+
+      setUploadMessage("File size should be below 5MB");
+      setUploadStatus("error");
       return;
     }
 
@@ -52,7 +59,7 @@ function App() {
       return;
     }
 
-    if (!jobDescription) {
+    if (!jobDescription.trim()) {
 
       alert("Please enter job description");
       return;
@@ -79,6 +86,12 @@ function App() {
         }
       );
 
+      // CHECK SERVER
+      if (!response.ok) {
+
+        throw new Error("Server Error");
+      }
+
       const data = await response.json();
 
       console.log(data);
@@ -89,14 +102,14 @@ function App() {
 
       } else {
 
-        alert(data.message);
+        alert(data.message || "Analysis Failed");
       }
 
     } catch (error) {
 
       console.log(error);
 
-      alert("Server Error");
+      alert("Backend connection failed");
 
     } finally {
 
@@ -104,51 +117,78 @@ function App() {
     }
   };
 
+  // DOWNLOAD REPORT
+  const downloadReport = () => {
+
+    window.print();
+  };
+
   return (
 
     <div className="main-container">
+
+      {/* GLOW EFFECTS */}
 
       <div className="background-glow glow1"></div>
 
       <div className="background-glow glow2"></div>
 
+      {/* HERO SECTION */}
+
       <div className="hero-section">
 
         <h1>
+
           <span>AI</span> Resume Analyzer ✨
+
         </h1>
 
         <div className="line"></div>
 
         <p>
-          Upload your resume and add the
-          job description
+
+          Upload your resume and compare it with the job description using AI
+
         </p>
 
       </div>
 
+      {/* CARD */}
+
       <div className="upload-card">
 
+        {/* STEP 1 */}
+
         <div className="section-title">
+
           1. Upload Your Resume (PDF)
+
         </div>
 
         <label className="upload-area">
 
           <div className="pdf-icon">
+
             📄
+
           </div>
 
           <h3>
+
             Drag & Drop your PDF here
+
           </h3>
 
           <p>
+
             or click to browse
+
           </p>
 
           <div className="upload-btn">
+
             ⬆ Choose PDF File
+
           </div>
 
           <input
@@ -159,6 +199,8 @@ function App() {
 
         </label>
 
+        {/* FILE NAME */}
+
         {file && (
 
           <div className="file-name">
@@ -167,6 +209,8 @@ function App() {
 
           </div>
         )}
+
+        {/* STATUS */}
 
         {uploadMessage && (
 
@@ -185,9 +229,11 @@ function App() {
 
         <div className="secure-text">
 
-          🔒 Your file is secure
+          🔒 Your file is secure and analyzed privately
 
         </div>
+
+        {/* STEP 2 */}
 
         <div className="section-title second">
 
@@ -196,12 +242,14 @@ function App() {
         </div>
 
         <textarea
-          placeholder="Paste job description..."
+          placeholder="Paste job description here..."
           value={jobDescription}
           onChange={(e) =>
             setJobDescription(e.target.value)
           }
         />
+
+        {/* BUTTON */}
 
         <button onClick={analyzeResume}>
 
@@ -209,11 +257,13 @@ function App() {
 
         </button>
 
+        {/* LOADING */}
+
         {loading && (
 
           <div className="loading">
 
-            ⏳ Analyzing Resume...
+            ⏳ AI is analyzing your resume...
 
           </div>
         )}
@@ -236,19 +286,21 @@ function App() {
                   className="gauge-circle"
                   style={{
                     "--score":
-                      analysisResult.match_score || 75
+                      analysisResult.match_score || 0
                   }}
                 >
 
                   <span>
-                    {analysisResult.match_score || 75}%
+
+                    {analysisResult.match_score || 0}%
+
                   </span>
 
                 </div>
 
                 <div className="match-text">
 
-                  Good Match
+                  ATS Compatibility Score
 
                 </div>
 
@@ -263,8 +315,139 @@ function App() {
               <h2>👤 Profile Summary</h2>
 
               <p>
+
                 {analysisResult.profile_summary}
+
               </p>
+
+              <button
+                className="download-report-btn"
+                onClick={downloadReport}
+              >
+
+                📥 Download Report
+
+              </button>
+
+            </div>
+
+            {/* SECTION SCORE */}
+
+            <div className="result-card full-width">
+
+              <h2>📈 Section-wise Score</h2>
+
+              <div className="section-score-container">
+
+                {/* SKILLS */}
+
+                <div className="skill-box">
+
+                  <div className="skill-header">
+
+                    <span>Skills</span>
+
+                    <span>
+                      {analysisResult.section_scores?.skills || 0}%
+                    </span>
+
+                  </div>
+
+                  <div className="progress-bar">
+
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${analysisResult.section_scores?.skills || 0}%`
+                      }}
+                    ></div>
+
+                  </div>
+
+                </div>
+
+                {/* EXPERIENCE */}
+
+                <div className="skill-box">
+
+                  <div className="skill-header">
+
+                    <span>Experience</span>
+
+                    <span>
+                      {analysisResult.section_scores?.experience || 0}%
+                    </span>
+
+                  </div>
+
+                  <div className="progress-bar">
+
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${analysisResult.section_scores?.experience || 0}%`
+                      }}
+                    ></div>
+
+                  </div>
+
+                </div>
+
+                {/* PROJECTS */}
+
+                <div className="skill-box">
+
+                  <div className="skill-header">
+
+                    <span>Projects</span>
+
+                    <span>
+                      {analysisResult.section_scores?.projects || 0}%
+                    </span>
+
+                  </div>
+
+                  <div className="progress-bar">
+
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${analysisResult.section_scores?.projects || 0}%`
+                      }}
+                    ></div>
+
+                  </div>
+
+                </div>
+
+                {/* EDUCATION */}
+
+                <div className="skill-box">
+
+                  <div className="skill-header">
+
+                    <span>Education</span>
+
+                    <span>
+                      {analysisResult.section_scores?.education || 0}%
+                    </span>
+
+                  </div>
+
+                  <div className="progress-bar">
+
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${analysisResult.section_scores?.education || 0}%`
+                      }}
+                    ></div>
+
+                  </div>
+
+                </div>
+
+              </div>
 
             </div>
 
@@ -280,7 +463,9 @@ function App() {
                   (item, index) => (
 
                     <li key={index}>
+
                       {item}
+
                     </li>
                   )
                 )}
@@ -301,7 +486,9 @@ function App() {
                   (item, index) => (
 
                     <li key={index}>
+
                       {item}
+
                     </li>
                   )
                 )}
@@ -322,7 +509,9 @@ function App() {
                   (item, index) => (
 
                     <li key={index}>
+
                       {item}
+
                     </li>
                   )
                 )}
@@ -331,15 +520,26 @@ function App() {
 
             </div>
 
-            {/* SUGGESTION BOX */}
+            {/* SUGGESTIONS */}
 
             <div className="result-card">
 
               <h2>💡 Suggestions</h2>
 
-              <div className="empty-box">
+              <ul>
 
-              </div>
+                {analysisResult.suggestions?.map(
+                  (item, index) => (
+
+                    <li key={index}>
+
+                      {item}
+
+                    </li>
+                  )
+                )}
+
+              </ul>
 
             </div>
 
